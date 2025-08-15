@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EventHub - Event Management Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="/css/custom.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3B82F6',
+                        secondary: '#1E40AF',
+                        accent: '#F59E0B'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <h1 class="text-2xl font-bold text-primary">
+                            <i class="fas fa-calendar-alt mr-2"></i>EventHub
+                        </h1>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button id="loginBtn" class="bg-primary hover:bg-secondary text-white px-4 py-2 rounded-lg transition duration-300">
+                        <i class="fas fa-sign-in-alt mr-2"></i>Login
+                    </button>
+                    <button id="registerBtn" class="bg-accent hover:bg-yellow-600 text-white px-4 py-2 rounded-lg transition duration-300">
+                        <i class="fas fa-user-plus mr-2"></i>Register
+                    </button>
+                    <button id="adminBtn" class="bg-gray-800 hover:bg-gray-700 text-white px-4 py-2 rounded-lg transition duration-300">
+                        <i class="fas fa-user-shield mr-2"></i>Admin
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <div class="bg-gradient-to-r from-primary to-secondary text-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
+            <div class="text-center">
+                <h1 class="text-4xl md:text-6xl font-bold mb-6">
+                    Discover Amazing Events
+                </h1>
+                <p class="text-xl md:text-2xl mb-8 opacity-90">
+                    Book tickets for the best events in your city. From concerts to conferences, we've got you covered.
+                </p>
+                <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                    <button class="bg-accent hover:bg-yellow-600 text-white px-8 py-3 rounded-lg text-lg font-semibold transition duration-300">
+                        <i class="fas fa-search mr-2"></i>Browse Events
+                    </button>
+                    <button id="createEventBtn" class="bg-white text-primary hover:bg-gray-100 px-8 py-3 rounded-lg text-lg font-semibold transition duration-300">
+                        <i class="fas fa-plus mr-2"></i>Create Event
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Events Section -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div class="text-center mb-12">
+            <h2 class="text-3xl font-bold text-gray-900 mb-4">Upcoming Events</h2>
+            <p class="text-gray-600 text-lg">Find and book tickets for exciting events happening near you</p>
+        </div>
+
+        <!-- Search and Filter -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Search Events</label>
+                    <input type="text" id="searchInput" placeholder="Search by title, venue..." 
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Category</label>
+                    <select id="categoryFilter" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary">
+                        <option value="">All Categories</option>
+                        <option value="concert">Concert</option>
+                        <option value="conference">Conference</option>
+                        <option value="workshop">Workshop</option>
+                        <option value="sports">Sports</option>
+                        <option value="exhibition">Exhibition</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Date Range</label>
+                    <input type="date" id="dateFilter" 
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Price Range</label>
+                    <select id="priceFilter" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary">
+                        <option value="">All Prices</option>
+                        <option value="0-50">$0 - $50</option>
+                        <option value="50-100">$50 - $100</option>
+                        <option value="100-200">$100 - $200</option>
+                        <option value="200+">$200+</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Events Grid -->
+        <div id="eventsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Events will be loaded here dynamically -->
+        </div>
+
+        <!-- Loading Spinner -->
+        <div id="loadingSpinner" class="hidden text-center py-8">
+            <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+            <p class="mt-2 text-gray-600">Loading events...</p>
+        </div>
+    </div>
+
+    <!-- User Tickets Section (hidden by default) -->
+    <div id="userTicketsSection" class="max-w-4xl mx-auto py-8 hidden">
+        <h2 class="text-2xl font-bold mb-4 text-blue-800">My Approved Tickets</h2>
+        <div id="userTicketsList" class="space-y-4"></div>
+    </div>
+
+    <!-- Login Modal -->
+    <div id="loginModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+        <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+            <div class="mt-3">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-medium text-gray-900">Login</h3>
+                    <button id="closeLoginModal" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <form id="loginForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Email</label>
+                        <input type="email" id="loginEmail" required 
+                               class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Password</label>
+                        <input type="password" id="loginPassword" required 
+                               class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary">
+                    </div>
+                    <button type="submit" class="w-full bg-primary hover:bg-secondary text-white py-2 px-4 rounded-md transition duration-300">
+                        Login
+                    </button>
+                </form>
+                <p class="mt-4 text-center text-sm text-gray-600">
+                    Don't have an account? 
+                    <button id="switchToRegister" class="text-primary hover:text-secondary">Register here</button>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Register Modal -->
+    <div id="registerModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+        <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+            <div class="mt-3">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-medium text-gray-900">Register</h3>
+                    <button id="closeRegisterModal" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <form id="registerForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Full Name</label>
+                        <input type="text" id="registerName" required 
+                               class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Email</label>
+                        <input type="email" id="registerEmail" required 
+                               class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Password</label>
+                        <input type="password" id="registerPassword" required 
+                               class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary">
+                    </div>
+                    <button type="submit" class="w-full bg-accent hover:bg-yellow-600 text-white py-2 px-4 rounded-md transition duration-300">
+                        Register
+                    </button>
+                </form>
+                <p class="mt-4 text-center text-sm text-gray-600">
+                    Already have an account? 
+                    <button id="switchToLogin" class="text-primary hover:text-secondary">Login here</button>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Modal -->
+    <div id="adminModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+        <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+            <div class="mt-3">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-medium text-gray-900">Admin Login</h3>
+                    <button id="closeAdminModal" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <form id="adminForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Email</label>
+                        <input type="email" id="adminEmail" required 
+                               class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Password</label>
+                        <input type="password" id="adminPassword" required 
+                               class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary">
+                    </div>
+                    <button type="submit" class="w-full bg-gray-800 hover:bg-gray-700 text-white py-2 px-4 rounded-md transition duration-300">
+                        Admin Login
+                    </button>
+                </form>
+                <p class="mt-4 text-center text-sm text-gray-600">
+                    <button id="adminRegister" class="text-primary hover:text-secondary">Register as Admin</button>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Booking Modal -->
+    <div id="bookingModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+        <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+            <div class="mt-3">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-medium text-gray-900">Book Tickets</h3>
+                    <button id="closeBookingModal" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div id="bookingEventDetails" class="mb-4 p-4 bg-gray-50 rounded-lg">
+                    <!-- Event details will be populated here -->
+                </div>
+                <form id="bookingForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Number of Tickets</label>
+                        <input type="number" id="ticketCount" min="1" value="1" required 
+                               class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary">
+                    </div>
+                    <div id="totalAmount" class="text-lg font-semibold text-primary">
+                        Total: $0
+                    </div>
+                    <button type="submit" class="w-full bg-primary hover:bg-secondary text-white py-2 px-4 rounded-md transition duration-300">
+                        Confirm Booking
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <div>
+                    <h3 class="text-xl font-bold mb-4">EventHub</h3>
+                    <p class="text-gray-300">Your premier destination for event management and ticket booking.</p>
+                </div>
+                <div>
+                    <h4 class="text-lg font-semibold mb-4">Quick Links</h4>
+                    <ul class="space-y-2 text-gray-300">
+                        <li><a href="#" class="hover:text-white">Browse Events</a></li>
+                        <li><a href="#" class="hover:text-white">Create Event</a></li>
+                        <li><a href="#" class="hover:text-white">About Us</a></li>
+                        <li><a href="#" class="hover:text-white">Contact</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-lg font-semibold mb-4">Categories</h4>
+                    <ul class="space-y-2 text-gray-300">
+                        <li><a href="#" class="hover:text-white">Concerts</a></li>
+                        <li><a href="#" class="hover:text-white">Conferences</a></li>
+                        <li><a href="#" class="hover:text-white">Workshops</a></li>
+                        <li><a href="#" class="hover:text-white">Sports</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-lg font-semibold mb-4">Connect</h4>
+                    <div class="flex space-x-4">
+                        <a href="#" class="text-gray-300 hover:text-white">
+                            <i class="fab fa-facebook text-xl"></i>
+                        </a>
+                        <a href="#" class="text-gray-300 hover:text-white">
+                            <i class="fab fa-twitter text-xl"></i>
+                        </a>
+                        <a href="#" class="text-gray-300 hover:text-white">
+                            <i class="fab fa-instagram text-xl"></i>
+                        </a>
+                        <a href="#" class="text-gray-300 hover:text-white">
+                            <i class="fab fa-linkedin text-xl"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="border-t border-gray-700 mt-8 pt-8 text-center text-gray-300">
+                <p>&copy; 2024 EventHub. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="/js/main.js"></script>
+    <script>
+        let confirmedEventIds = new Set();
+        let eventIdToBookingId = {};
+
+        async function fetchConfirmedBookings() {
+            try {
+                const response = await fetch('/api/user_bookings', { credentials: 'include' });
+                if (response.status === 200) {
+                    const bookings = await response.json();
+                    bookings.forEach(booking => {
+                        if (booking.status === 'confirmed') {
+                            confirmedEventIds.add(String(booking.event_id)); // Adjust field if needed
+                            eventIdToBookingId[String(booking.event_id)] = booking._id;
+                        }
+                    });
+                }
+            } catch (e) {
+                // Not logged in or error, leave set empty
+            }
+        }
+
+        function renderEventCards(events) {
+            const container = document.getElementById('events-list');
+            container.innerHTML = events.map(event => `
+                <div class="event-card bg-white shadow rounded p-4">
+                    <!-- ...event details... -->
+                    <button class="view-details-btn inline-block px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition">View Details</button>
+                    ${
+                        confirmedEventIds.has(String(event._id))
+                        ? `<a href="/download_ticket/${eventIdToBookingId[String(event._id)]}"
+                              class="inline-block px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition"
+                              target="_blank" download>
+                                Download PDF Ticket
+                           </a>`
+                        : ''
+                    }
+                </div>
+            `).join('');
+        }
+
+        async function setupPage() {
+            await fetchConfirmedBookings();
+            // Fetch your events array from backend or state
+            // Example: const events = await fetchEvents();
+            renderEventCards(events);
+        }
+
+        window.onload = setupPage;
+
+        // Hide 'Create Event' button for logged-in users who are not admin
+        document.addEventListener('DOMContentLoaded', function() {
+            const userStr = localStorage.getItem('user');
+            if (userStr) {
+                const user = JSON.parse(userStr);
+                if (!user.role || user.role !== 'admin') {
+                    const btn = document.getElementById('createEventBtn');
+                    if (btn) btn.style.display = 'none';
+                }
+                // Show user tickets section
+                loadUserTickets();
+            }
+        });
+
+        // Fetch and render approved tickets for logged-in user
+        async function loadUserTickets() {
+            try {
+                const token = localStorage.getItem('token');
+                if (!token) return;
+                const response = await fetch('/api/bookings/user', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (!response.ok) return;
+                const bookings = await response.json();
+                const approved = bookings.filter(b => b.status === 'confirmed');
+                if (approved.length === 0) return;
+                document.getElementById('userTicketsSection').classList.remove('hidden');
+                const list = document.getElementById('userTicketsList');
+                list.innerHTML = approved.map(b => `
+                    <div class="bg-white shadow rounded p-4 flex flex-col md:flex-row md:items-center md:justify-between">
+                        <div>
+                            <div class="font-semibold text-lg text-gray-800">${b.event?.title || 'Event'}</div>
+                            <div class="text-sm text-gray-500">Date: <span class="font-medium">${b.event?.date ? new Date(b.event.date).toLocaleString() : ''}</span></div>
+                            <div class="text-sm text-gray-500">Venue: <span class="font-medium">${b.event?.venue || ''}</span></div>
+                            <div class="text-sm text-gray-500">Tickets: <span class="font-medium">${b.tickets}</span></div>
+                            <div class="text-sm text-green-700 font-semibold mt-1">Status: Approved</div>
+                        </div>
+                        <div class="mt-2 md:mt-0 flex gap-2 flex-wrap">
+                            <button onclick="downloadTicketPdf('${b._id}')" class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition">Download Ticket (PDF)</button>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (e) {
+                // fail silently
+            }
+        }
+
+        // Add this function to handle authenticated PDF download
+        async function downloadTicketPdf(bookingId) {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                alert('You must be logged in to download your ticket.');
+                return;
+            }
+            try {
+                const response = await fetch(`/download_ticket/${bookingId}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (!response.ok) {
+                    alert('Failed to download ticket.');
+                    return;
+                }
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `ticket_${bookingId}.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                window.URL.revokeObjectURL(url);
+            } catch (e) {
+                alert('Failed to download ticket.');
+            }
+        }
+    </script>
+</body>
+</html> 

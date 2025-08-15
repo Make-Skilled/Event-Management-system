@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>User Dashboard - EventHub</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="/css/custom.css" rel="stylesheet">
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-blue-100 min-h-screen flex">
+    <!-- Sidebar Navigation -->
+    <aside class="w-72 bg-gradient-to-b from-blue-700 to-blue-800 text-white shadow-lg h-screen fixed top-0 left-0 flex flex-col z-50">
+        <div class="flex flex-col items-center h-32 px-6 border-b border-blue-900 justify-center">
+            <div id="userAvatar" class="w-14 h-14 rounded-full bg-blue-300 flex items-center justify-center text-2xl font-bold mb-2"></div>
+            <div id="userName" class="font-semibold text-lg">User</div>
+            <div id="userEmail" class="text-blue-100 text-xs">user@email.com</div>
+        </div>
+        <nav class="flex-1 px-4 py-8 space-y-2">
+            <a href="/" class="block px-4 py-2 rounded hover:bg-blue-600 text-white font-medium"><i class="fas fa-home mr-2"></i>Home</a>
+            <a href="/" class="block px-4 py-2 rounded hover:bg-blue-600 text-white font-medium"><i class="fas fa-search mr-2"></i>Browse Events</a>
+            <a href="#" class="block px-4 py-2 rounded bg-white bg-opacity-20 text-white font-semibold"><i class="fas fa-ticket-alt mr-2"></i>My Bookings</a>
+        </nav>
+        <div class="px-4 pb-6 mt-auto">
+            <button onclick="logout()" class="w-full bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600 flex items-center justify-center"><i class="fas fa-sign-out-alt mr-2"></i>Logout</button>
+        </div>
+    </aside>
+    <!-- Main Content -->
+    <div class="flex-1 ml-72">
+        <div class="max-w-3xl mx-auto mt-12">
+            <h1 class="text-3xl font-bold mb-2 text-blue-900">Dashboard</h1>
+            <h2 class="text-xl font-semibold mb-6 text-gray-800">My Booked Events</h2>
+            <div id="user-bookings" class="space-y-4"></div>
+        </div>
+    </div>
+
+    <!-- Ticket Modal -->
+    <div id="ticketModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-lg p-6 w-full max-w-md relative">
+            <button onclick="closeTicketModal()" class="absolute top-2 right-2 text-gray-400 hover:text-gray-600">
+                <i class="fas fa-times"></i>
+            </button>
+            <h3 class="text-xl font-semibold mb-4 text-blue-700">Ticket Details</h3>
+            <div id="ticketDetails" class="mb-4"></div>
+            <div class="flex gap-2">
+                <a id="modalDownloadBtn" href="#" target="_blank" download class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition">Download Ticket</a>
+                <button id="modalPrintBtn" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition">Print Ticket</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/js/all.min.js"></script>
+    <script>
+        let confirmedEventIds = new Set();
+        let eventIdToBookingId = {};
+        let bookingsData = [];
+
+        // Load user info from localStorage
+        function loadUserInfo() {
+            const userStr = localStorage.getItem('user');
+            if (userStr) {
+                const user = JSON.parse(userStr);
+                document.getElementById('userName').textContent = user.name || 'User';
+                document.getElementById('userEmail').textContent = user.email || '';
+                // Avatar: use initials
+                const initials = user.name ? user.name.split(' ').map(n => n[0]).join('').toUpperCase() : 'U';
+                document.getElementById('userAvatar').textContent = initials;
+            }
+        }
+
+        // Fetch bookings for the logged-in user
+        async function fetchBookings() {
+            try {
+                const response = await fetch('/api/user_bookings', { credentials: 'include' });
+                if (response.status === 401) {
+                    window.location.href = '/'; // Redirect to login if not logged in
+                    return;
+                }
+                const bookings = await response.json();
+                bookings.forEach(booking => {
+                    if (booking.status === 'confirmed') {
+                        confirmedEventIds.add(String(booking.event_id));
+                        eventIdToBookingId[booking.event_id] = booking._id;
+                    }
+                });
+                bookingsData = bookings;
+                renderBookings(bookings);
+            } catch (error) {
+                document.getElementById('user-bookings').innerHTML = '<div class="text-red-600">Failed to load bookings.</div>';
+            }
+        }
+
+        // Render bookings with status badges, View, Download, and Print buttons
+        function renderBookings(bookings) {
+            const bookingsContainer = document.getElementById('user-bookings');
+            if (!bookings.length) {
+                bookingsContainer.innerHTML = `<div class="text-gray-500 text-center py-8">
+                    <p>No bookings found.</p>
+                    <a href="/" class="mt-4 inline-block bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 transition">Browse Events</a>
+                </div>`;
+                return;
+            }
+            bookingsContainer.innerHTML = bookings.map(booking => `
+                <div class="bg-white shadow rounded p-4 flex flex-col md:flex-row md:items-center md:justify-between" id="booking-${booking._id}">
+                    <div>
+                        <div class="font-semibold text-lg text-gray-800">${booking.eventName}</div>
+                        <div class="text-sm text-gray-500">Date: <span class="font-medium">${booking.eventDate || ''}</span></div>
+                        <div class="text-sm text-gray-500">Venue: <span class="font-medium">${booking.venue || ''}</span></div>
+                        <div class="text-sm mt-1">Status: ${statusBadge(booking.status)}</div>
+                    </div>
+                    <div class="mt-2 md:mt-0 flex gap-2 flex-wrap">
+                        ${booking.status === 'confirmed' ? `
+                            <button onclick="showTicketModal('${booking._id}')" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition">View Ticket</button>
+                            <a href="/download_ticket/${booking._id}" class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition" target="_blank" download>Download Ticket</a>
+                            <button onclick="printTicket('${booking._id}')" class="px-4 py-2 bg-gray-700 text-white rounded hover:bg-gray-800 transition">Print Ticket</button>
+                        ` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Status badge helper
+        function statusBadge(status) {
+            if (status === 'confirmed') return '<span class="bg-green-100 text-green-800 px-2 py-1 rounded text-xs font-semibold">Approved</span>';
+            if (status === 'pending') return '<span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded text-xs font-semibold">Pending</span>';
+            if (status === 'rejected') return '<span class="bg-red-100 text-red-800 px-2 py-1 rounded text-xs font-semibold">Rejected</span>';
+            return `<span class="bg-gray-200 text-gray-700 px-2 py-1 rounded text-xs font-semibold">${status}</span>`;
+        }
+
+        // Show ticket modal
+        function showTicketModal(bookingId) {
+            const booking = bookingsData.find(b => b._id === bookingId);
+            if (!booking) return;
+            document.getElementById('ticketDetails').innerHTML = `
+                <div class="mb-2"><span class="font-semibold">Event:</span> ${booking.eventName}</div>
+                <div class="mb-2"><span class="font-semibold">Date:</span> ${booking.eventDate || ''}</div>
+                <div class="mb-2"><span class="font-semibold">Venue:</span> ${booking.venue || ''}</div>
+                <div class="mb-2"><span class="font-semibold">Tickets:</span> ${booking.tickets || 1}</div>
+                <div class="mb-2"><span class="font-semibold">Booking ID:</span> ${booking._id}</div>
+            `;
+            document.getElementById('modalDownloadBtn').href = `/download_ticket/${booking._id}`;
+            document.getElementById('modalPrintBtn').onclick = function() { printTicket(booking._id); };
+            document.getElementById('ticketModal').classList.remove('hidden');
+        }
+        function closeTicketModal() {
+            document.getElementById('ticketModal').classList.add('hidden');
+        }
+
+        // Print function
+        function printTicket(bookingId) {
+            const ticketUrl = `/download_ticket/${bookingId}`;
+            const printWindow = window.open(ticketUrl, '_blank');
+            printWindow.onload = function() {
+                printWindow.print();
+            };
+        }
+
+        // Logout function
+        function logout() {
+            fetch('/logout', { method: 'POST' })
+                .then(() => window.location.href = '/');
+        }
+
+        window.onload = function() {
+            loadUserInfo();
+            fetchBookings();
+        };
+    </script>
+</body>
+</html> 
